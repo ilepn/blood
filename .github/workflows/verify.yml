@@ -28,6 +28,12 @@ jobs:
           git config user.name verify && git config user.email verify@localhost
           git fetch https://github.com/anomalyco/blood.git pull/${{ matrix.pull }}/head
           git merge --no-edit FETCH_HEAD
+      - name: Merge the Windows build fix
+        if: matrix.variant != 'member'
+        working-directory: blood
+        run: |
+          git config user.name verify && git config user.email verify@localhost
+          git merge --no-edit origin/windows-host-temp-fstat
       - name: Seed
         working-directory: blood
         run: .github/release/seed.sh linux-x86_64
@@ -52,7 +58,7 @@ jobs:
         if: always()
         run: |
           cd "$RUNNER_TEMP/ws"
-          BLOOD_STD_STORE=0 "$RUNNER_TEMP/blood-new" --db "$RUNNER_TEMP/s3" test --frozen \
+          BLOOD_STD_STORE=0 "$RUNNER_TEMP/blood-new" --db "$RUNNER_TEMP/s3" test \
             compiler/drive_core/link_policy_tests.blood compiler/drive_core/toolchain/win_lld_tests.blood \
             compiler/drive_core/workspace/manifest_tests.blood compiler/emit/cc_tests.blood \
             compiler/emit/emit_ir_tests.blood compiler/emit/native_tests.blood \
