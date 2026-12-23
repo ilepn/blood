@@ -1385,14 +1385,14 @@ test "native_plan_flags_with skips operands of two-token flags" {
     let mac = CcIdentity {
         version: "clang",
         target: "arm64-apple-darwin",
-        flags: ["-O3", "-mllvm", "-mcpu=apple-m1", "-Xclang", "-march=znver4", "-mllvm", "-fms-runtime-lib=dll"],
+        flags: ["-O3", "-mllvm", "-mcpu=apple-m1", "-Xclang", "-march=znver4", "-mllvm", "-fms-runtime-lib=static"],
     }
     let lin_cc = cc_identity_for_target(mac, blood.drive_core.LINUX_X64)
     let lin_plan = NativePlan.for_spec(spec, "/objs", "clang", lin_cc, "--target=x86_64-unknown-linux-gnu", rel)
     assert lin_plan.c_flags.contains("-O3")
     assert !lin_plan.c_flags.contains("-mcpu=apple-m1")
     assert !lin_plan.c_flags.contains("-march=znver4")
-    assert !lin_plan.c_flags.contains("-fms-runtime-lib=dll")
+    assert !lin_plan.c_flags.contains("-fms-runtime-lib=static")
 
     // Cross-target wasm does not inherit -m* operands paired with -mllvm/-Xclang.
     let lin = CcIdentity {
@@ -1432,10 +1432,10 @@ test "native_plan_flags_with skips operands of two-token flags" {
     let wasm_pair_plan = NativePlan.for_spec(wasm_pair_spec, "/objs", "clang", wasm_direct, "--target=wasm32-unknown-unknown", rel)
     assert wasm_pair_plan.c_flags[0] == "-O3" && wasm_pair_plan.c_flags[1] == "-msimd128"
 
-    // Cross-Windows identity still adds -fms-runtime-lib=dll in option position even when it appears as an operand.
+    // Cross-Windows identity still adds -fms-runtime-lib=static in option position even when it appears as an operand.
     let win_cc = cc_identity_for_target(mac, blood.drive_core.WINDOWS_X64)
     let win_plan = NativePlan.for_spec(spec, "/objs", "clang", win_cc, "--target=x86_64-pc-windows-msvc", rel)
-    assert win_plan.c_flags.contains("-fms-runtime-lib=dll")
+    assert win_plan.c_flags.contains("-fms-runtime-lib=static")
 }
 
 priv fn nt_assert_dangling_win_dropped(move flags: Vec<str>, dropped: str) {

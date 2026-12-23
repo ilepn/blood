@@ -66,7 +66,7 @@ priv fn native_is_wasm_feature_flag(f: str) -> bool {
 }
 
 priv const WINDOWS_NATIVE_FORWARD_FLAGS: [str; 3] = [
-    "-fms-runtime-lib=dll",
+    "-fms-runtime-lib=static",
     "-ffile-compilation-dir=.",
     "-fdebug-compilation-dir=.",
 ]

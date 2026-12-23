@@ -107,7 +107,7 @@ pub fn cc_identity_target(cc: CcIdentity) -> blood.drive_core.Target {
 /// together with their operand so sysroot paths are never orphaned and `-mllvm` pairs never dangle; a
 /// dangling trailing separate-argument flag with no operand is dropped so appended Windows flags
 /// are never swallowed as its operand. Cross-Windows compiles receive
-/// `WINDOWS_NATIVE_FORWARD_FLAGS` so `c_sources` keep dynamic UCRT and checkout-independent
+/// `WINDOWS_NATIVE_FORWARD_FLAGS` so `c_sources` use the same C runtime and checkout-independent
 /// compilation directories, and the object key names the target it built.
 priv fn cc_identity_for_target(cc: CcIdentity, target: blood.drive_core.Target) -> CcIdentity {
     if cc_target_resolved(cc.target) is Option.Some { value: own } && own == target { return cc.clone() }
@@ -161,7 +161,7 @@ priv fn cc_flag_is_target_bound(f: str) -> bool {
         || f == "-arch" || f == "-target-arch-variant"
         || f == "-darwin-target-variant" || f == "-darwin-target-variant-triple"
         || f.starts_with("-Xarch_")
-        || f == "-fms-runtime-lib=dll" || f == "-fPIC"
+        || f == "-fms-runtime-lib=static" || f == "-fPIC"
 }
 
 /// Baseline WebAssembly target features pinned explicitly so older distro toolchains never drift.

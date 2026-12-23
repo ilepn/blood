@@ -66,7 +66,7 @@ priv fn cc_pre_target_flags_resolved(purpose: blood.drive_core.EmitPurpose, targ
     let out = emit_cc_flags_for_resolved(purpose, target, resolved, lto)
     if cc_target_resolved(target) is Option.Some { value: pt } {
         if pt.is_windows() {
-            out.push("-fms-runtime-lib=dll")
+            out.push("-fms-runtime-lib=static")
             out.push("-ffile-compilation-dir=.")
             out.push("-fdebug-compilation-dir=.")
         } else if pt.is_elf() {

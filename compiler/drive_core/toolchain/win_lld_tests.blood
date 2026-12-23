@@ -4,7 +4,7 @@ namespace blood.drive_core;
 test "drive test_runner: Windows HostExport, Dylib, and CDylib flags and final-basename DLL staging" {
     let host_rel = LinkPlan { objects: ["a.o"], out_path: "dist/host.exe", kind: LinkKind.HostExport, purpose: EmitPurpose.Release, target: WINDOWS_X64 }
     let hargv = link_argv(host_rel, LinkInputs {}, "h.rsp", "h.tmp", LinkLld.Absent)
-    assert hargv.contains("-fms-runtime-lib=dll") && hargv.contains("-Wl,/NODEFAULTLIB:libcmt")
+    assert hargv.contains("-fms-runtime-lib=static") && hargv.contains("-Wl,/NODEFAULTLIB:msvcrt")
     assert hargv.contains("-Wl,/Brepro") && hargv.contains("-Wl,/STACK:8388608") && hargv.contains("-Wl,/OPT:NOREF") && hargv.contains("-Wl,/OPT:SAFEICF")
     assert !hargv.contains("-Wl,--export-dynamic") && !hargv.contains("-Wl,/OPT:REF")
 
@@ -143,14 +143,14 @@ test "drive test_runner: link_win_lld_argv translates EXE, Debug, Release, and C
     assert exe_argv.len() > 0
     assert exe_argv[0] == "--rsp-quoting=posix" && exe_argv[1] == "/NOLOGO" && exe_argv[2] == "/DEFAULTLIB:oldnames"
     assert exe_argv.contains("@dist/app.rsp") && exe_argv.contains("/OUT:dist/app.tmp")
-    assert exe_argv.contains("/Brepro") && exe_argv.contains("/NODEFAULTLIB:libcmt") && exe_argv.contains("/STACK:8388608")
+    assert exe_argv.contains("/Brepro") && exe_argv.contains("/NODEFAULTLIB:msvcrt") && exe_argv.contains("/NODEFAULTLIB:libucrt") && exe_argv.contains("/STACK:8388608")
     assert exe_argv.contains("/OPT:NOREF") && exe_argv.contains("/INCREMENTAL:NO") && exe_argv.contains("/DEBUG:NONE")
     assert !exe_argv.contains("/DEBUG") && !exe_argv.contains("/pdbaltpath:%_PDB%") && !exe_argv.contains("/DLL")
     assert exe_argv.contains("/LIBPATH:C:\\deps\\lib") && exe_argv.contains("/LIBPATH:C:\\MSVC\\lib\\x64")
     assert exe_argv.contains("user32.lib") && exe_argv.contains("gdi32.lib") && !exe_argv.contains("gdi32.lib.lib") && exe_argv.contains("custom.a")
-    assert exe_argv.contains("kernel32.lib") && exe_argv.contains("msvcrt.lib") && exe_argv.contains("ucrt.lib") && exe_argv.contains("vcruntime.lib")
+    assert exe_argv.contains("kernel32.lib") && exe_argv.contains("libcmt.lib") && exe_argv.contains("ucrt.lib") && exe_argv.contains("libvcruntime.lib")
     assert exe_argv.contains("/SUBSYSTEM:CONSOLE") && exe_argv.contains("/OPT:NOICF") && exe_argv.contains("/WX") && exe_argv.contains("/HIGHENTROPYVA")
-    assert !exe_argv.contains("-fuse-ld=lld") && !exe_argv.contains("-fms-runtime-lib=dll") && !exe_argv.contains("--target=x86_64-pc-windows-msvc")
+    assert !exe_argv.contains("-fuse-ld=lld") && !exe_argv.contains("-fms-runtime-lib=static") && !exe_argv.contains("--target=x86_64-pc-windows-msvc")
 
     // User -L /LIBPATH: must precede cached system /LIBPATH: dirs.
     let i_user = for i in 0..exe_argv.len() { if exe_argv[i] == "/LIBPATH:C:\\deps\\lib" { break i } } else { 999u64 }
@@ -240,7 +240,8 @@ test "drive test_runner: direct lld-link fallback rules, env toggle, per-target 
         std.os.mkdir_all(lib1.clone())?
         std.os.mkdir_all(lib2.clone())?
         write_rsp(fake_lld.clone(), "stub")?
-        write_rsp(path_join_sep(lib1.clone(), "msvcrt.lib"), "stub")?
+        write_rsp(path_join_sep(lib1.clone(), "libcmt.lib"), "stub")?
+        write_rsp(path_join_sep(lib1.clone(), "libvcruntime.lib"), "stub")?
         write_rsp(path_join_sep(lib2.clone(), "ucrt.lib"), "stub")?
         write_rsp(path_join_sep(lib2.clone(), "kernel32.lib"), "stub")?
 
@@ -274,7 +275,7 @@ test "drive test_runner: direct lld-link fallback rules, env toggle, per-target 
         std.os.mkdir_all(missing_sdk)?
         assert win_lld_cache_read(cache_arm, k_arm) is Option.None
 
-        // Missing any required base library (kernel32.lib / ucrt.lib / msvcrt.lib) rejects discovery.
+        // Missing any required base library (kernel32.lib / ucrt.lib / libcmt.lib / libvcruntime.lib) rejects discovery.
         let empty_lib = path_join_sep(dir.clone(), "empty-lib")
         std.os.mkdir_all(empty_lib.clone())?
         assert !win_lld_lib_paths_have_required([empty_lib])
@@ -386,9 +387,9 @@ test "drive test_runner: Windows ARM64 32-bit WOW64 detection, cross-arch LIB st
 
     // 4. Parameterized link_win_bootstrap_args (explicit + host target resolution) and ARM64 VS LLVM bin directory ordering.
     let (arm_bflags, arm_blibs) = link_win_bootstrap_args(WINDOWS_ARM64)
-    assert arm_bflags.contains("-fms-runtime-lib=dll") && arm_bflags.contains("-Wl,/Brepro") && arm_blibs.contains("-lkernel32")
+    assert arm_bflags.contains("-fms-runtime-lib=static") && arm_bflags.contains("-Wl,/Brepro") && arm_blibs.contains("-lkernel32")
     let (def_bflags, def_blibs) = link_win_bootstrap_args(host_target())
-    assert def_bflags.contains("-fms-runtime-lib=dll") && def_bflags.contains("-Wl,/Brepro") && def_blibs.contains("-lkernel32")
+    assert def_bflags.contains("-fms-runtime-lib=static") && def_bflags.contains("-Wl,/Brepro") && def_blibs.contains("-lkernel32")
     let arm_dirs = windows_llvm_dirs_for("ARM64")
     let x64_dirs = windows_llvm_dirs_for("AMD64")
     assert arm_dirs.contains("C:\\Program Files\\Microsoft Visual Studio\\18\\BuildTools\\VC\\Tools\\Llvm\\ARM64\\bin")
@@ -612,7 +613,7 @@ test "win_lld negative cache refuses to latch when no watch path is absent" {
         // On-disk cache rejects empty-watch Unavailable entries and honors single-watch invalidation.
         let cache_file = win_lld_cache_path(path_join_sep(dir, "cache"), WINDOWS_X64)
         let key = win_lld_cache_key(WINDOWS_X64, "stamp", "env")
-        assert key.starts_with("win-lld-link.v3|")
+        assert key.starts_with("win-lld-link.v4|")
         let old_v2_key = "win-lld-link.v2|x86_64-pc-windows-msvc|stamp|env"
         assert win_lld_cache_write(cache_file, old_v2_key, WinLldProbe.Unavailable { sibling_lld: sib_lld.clone(), winsdk_root: "" })
         assert win_lld_cache_read(cache_file, key) is Option.None

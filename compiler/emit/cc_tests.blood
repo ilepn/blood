@@ -1739,13 +1739,13 @@ test "EmitPurpose.Test and EmitPurpose.Dev share identical flags, digests, and o
     }
 }
 
-test "Windows x86-64 defaults to -march=x86-64-v3 + -fms-runtime-lib=dll, honors BLOOD_CPU, and resolves Windows paths and object cache" {
+test "Windows x86-64 defaults to -march=x86-64-v3 + -fms-runtime-lib=static, honors BLOOD_CPU, and resolves Windows paths and object cache" {
     assert emit_cc_cpu_flag_for("x86_64-pc-windows-msvc", "") == Option.Some { value: "-march=x86-64-v3" }
     assert emit_cc_cpu_flag_for("x86_64-pc-windows-msvc", "generic") is Option.None
     assert emit_cc_cpu_flag_for("x86_64-pc-windows-msvc", "none") is Option.None
     assert emit_cc_cpu_flag_for("x86_64-pc-windows-msvc", "x86-64-v4") == Option.Some { value: "-march=x86-64-v4" }
     let win_rel = cc_identity_flags(blood.drive_core.EmitPurpose.Release, "x86_64-pc-windows-msvc", "", blood.drive_core.LtoMode.Thin)
-    assert win_rel[0] == "-O3" && win_rel.contains("-flto=thin") && win_rel.contains("-march=x86-64-v3") && win_rel.contains("-fms-runtime-lib=dll") && !win_rel.contains("-fPIC")
+    assert win_rel[0] == "-O3" && win_rel.contains("-flto=thin") && win_rel.contains("-march=x86-64-v3") && win_rel.contains("-fms-runtime-lib=static") && !win_rel.contains("-fPIC")
     assert win_rel[win_rel.len() - 1] == "--target=x86_64-pc-windows-msvc"
 
     assert emit_host_obj_cache_dir_for_host("", "C:\\Users\\dev\\AppData\\Local\\", "C:\\Users\\dev", "/home/dev", blood.drive_core.PathStyle.Windows) == Option.Some { value: "C:\\Users\\dev\\AppData\\Local\\blood\\cache\\objs" }
@@ -1921,7 +1921,7 @@ test "Windows MSVC targets pass -ffile-compilation-dir=. and -fdebug-compilation
     for target in ["x86_64-pc-windows-msvc", "aarch64-pc-windows-msvc"] {
         for purpose in [blood.drive_core.EmitPurpose.Test, blood.drive_core.EmitPurpose.Dev, blood.drive_core.EmitPurpose.Release] {
             let flags = cc_identity_flags(purpose, target, "", blood.drive_core.LtoMode.Thin)
-            assert flags.contains("-fms-runtime-lib=dll")
+            assert flags.contains("-fms-runtime-lib=static")
             assert flags.contains("-ffile-compilation-dir=.")
             assert flags.contains("-fdebug-compilation-dir=.")
             assert !flags.contains("-fPIC")
@@ -1929,14 +1929,14 @@ test "Windows MSVC targets pass -ffile-compilation-dir=. and -fdebug-compilation
     }
     for non_win in ["x86_64-unknown-linux-gnu", "arm64-apple-darwin", "wasm32-unknown-unknown"] {
         let flags = cc_identity_flags(blood.drive_core.EmitPurpose.Test, non_win, "", blood.drive_core.LtoMode.Thin)
-        assert !flags.contains("-fms-runtime-lib=dll")
+        assert !flags.contains("-fms-runtime-lib=static")
         assert !flags.contains("-ffile-compilation-dir=.")
         assert !flags.contains("-fdebug-compilation-dir=.")
     }
     let win_cc = cc_identity_probed("clang version 21.1.8", "x86_64-pc-windows-msvc", blood.drive_core.EmitPurpose.Test, "", blood.drive_core.LtoMode.Thin)
     let spec = NativeLinkSpec { c_sources: ["win/shim.c"] }
     let plan = NativePlan.for_spec(spec, "objs", "clang.exe", win_cc, "--target=x86_64-pc-windows-msvc", blood.drive_core.EmitPurpose.Test)
-    assert plan.c_flags.contains("-fms-runtime-lib=dll")
+    assert plan.c_flags.contains("-fms-runtime-lib=static")
     assert plan.c_flags.contains("-ffile-compilation-dir=.")
     assert plan.c_flags.contains("-fdebug-compilation-dir=.")
 }
@@ -4890,7 +4890,7 @@ test "cc_identity_for_target keeps two-token flags paired and adds Windows CRT f
             "-target-feature", "+lse",
             "-mtls-dialect=gnu2", "-fPIC",
             "--target=arm64-apple-macosx15.0",
-            "-fms-runtime-lib=dll",
+            "-fms-runtime-lib=static",
         ],
     }
     let to_lin = cc_identity_for_target(mac, blood.drive_core.LINUX_X64)
@@ -4922,9 +4922,9 @@ test "cc_identity_for_target keeps two-token flags paired and adds Windows CRT f
         assert cc_test_count_flag(win_arm_to_x64.flags, wf) == 1u64
     }
 
-    // Cross-targeting Linux from Windows drops -fms-runtime-lib=dll.
+    // Cross-targeting Linux from Windows drops -fms-runtime-lib=static.
     let win_to_lin = cc_identity_for_target(win_arm, blood.drive_core.LINUX_X64)
-    assert !win_to_lin.flags.contains("-fms-runtime-lib=dll")
+    assert !win_to_lin.flags.contains("-fms-runtime-lib=static")
 }
 
 test "cc_identity_for_target strips split -target/--target/-arch selectors while keeping forwarded pairs and same-target intact" {
@@ -5023,7 +5023,7 @@ test "blank host target resolves format flags in cc_tls_gnu2_needed and link_spe
         blood.drive_core.host_setenv("BLOOD_NATIVE_TARGET", "x86_64-unknown-linux-gnu")
         assert !cc_tls_gnu2_needed(cd, "") && !cc_tls_gnu2_needed(cd, "  ")
         let lin_flags = cc_identity_flags(blood.drive_core.EmitPurpose.Test, "", "", blood.drive_core.LtoMode.Off)
-        assert lin_flags.contains("-fPIC") && !lin_flags.contains("-fms-runtime-lib=dll")
+        assert lin_flags.contains("-fPIC") && !lin_flags.contains("-fms-runtime-lib=static")
         let lin_spec = link_spec_for_kind_with_support(base, cd, "", true)
         assert cc_flags_eq(lin_spec.c_flags, ["-std=c11", "-fPIC", "-fvisibility=hidden"])
 
@@ -5043,7 +5043,7 @@ test "blank host target resolves format flags in cc_tls_gnu2_needed and link_spe
         blood.drive_core.host_setenv("BLOOD_NATIVE_TARGET", "arm64-apple-darwin")
         assert !cc_tls_gnu2_needed(cd, "")
         let mac_flags = cc_identity_flags(blood.drive_core.EmitPurpose.Test, "", "", blood.drive_core.LtoMode.Off)
-        assert !mac_flags.contains("-fPIC") && !mac_flags.contains("-fms-runtime-lib=dll")
+        assert !mac_flags.contains("-fPIC") && !mac_flags.contains("-fms-runtime-lib=static")
         let mac_spec = link_spec_for_kind_with_support(base, cd, "", true)
         assert cc_flags_eq(mac_spec.c_flags, ["-std=c11", "-fvisibility=hidden"])
 

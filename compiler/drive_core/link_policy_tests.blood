@@ -8,7 +8,7 @@ test "drive test_runner: a Windows link names lld-link's flags, never the ELF or
     let argv = link_argv(win, LinkInputs {}, "out/app.rsp", "out/app.tmp", LinkLld.Lld)
     assert argv.contains("@out/app.rsp") && argv.contains("-o") && argv.contains("out/app.tmp")
     assert argv.contains("--target=x86_64-pc-windows-msvc")
-    assert argv.contains("-fms-runtime-lib=dll") && argv.contains("-Wl,/NODEFAULTLIB:libcmt")
+    assert argv.contains("-fms-runtime-lib=static") && argv.contains("-Wl,/NODEFAULTLIB:msvcrt")
     assert argv.contains("-fuse-ld=lld") && argv.contains("-Wl,/Brepro") && argv.contains("-Wl,/STACK:8388608")
     assert argv.contains("-Wl,/OPT:NOREF") && argv.contains("-Wl,/INCREMENTAL:NO") && argv.contains("-Wl,/DEBUG:NONE")
     assert !argv.contains("-Wl,/DEBUG") && !argv.contains("-Wl,/OPT:REF") && !argv.contains("-Wl,/OPT:ICF") && !argv.contains("-Wl,/OPT:SAFEICF")
@@ -108,7 +108,7 @@ test "drive test_runner: an ELF link names the triple of the architecture it tar
 test "drive test_runner: a release diet on Windows uses /OPT:REF + /OPT:SAFEICF + /Brepro + /STACK and names no ELF reloc flag" {
     let rel = LinkPlan { objects: [], out_path: "out/app.exe", purpose: EmitPurpose.Release, target: WINDOWS_X64 }
     let argv = link_argv(rel, LinkInputs {}, "r.rsp", "r.tmp", LinkLld.Absent)
-    assert argv.contains("-fms-runtime-lib=dll") && argv.contains("-Wl,/NODEFAULTLIB:libcmt")
+    assert argv.contains("-fms-runtime-lib=static") && argv.contains("-Wl,/NODEFAULTLIB:msvcrt")
     assert argv.contains("-fuse-ld=lld") && argv.contains("-Wl,/Brepro") && argv.contains("-Wl,/STACK:8388608")
     assert argv.contains("-Wl,/OPT:REF") && argv.contains("-Wl,/OPT:SAFEICF") && !argv.contains("-Wl,/OPT:ICF")
     assert !argv.contains("-Wl,/OPT:NOREF") && !argv.contains("-Wl,/INCREMENTAL:NO") && argv.contains("-Wl,/DEBUG:NONE") && !argv.contains("-Wl,/DEBUG")
@@ -1114,31 +1114,31 @@ test "D2: complete argv and response-file matrix across ELF, Mach-O, COFF, frees
             let win_exe = LinkPlan { objects: ["a.o"], out_path: "dist/app.exe", purpose: p, target: WINDOWS_X64, kind: LinkKind.Executable }
             assert link_argv(win_exe, LinkInputs {}, "r.rsp", "dist/.s/app.exe", LinkLld.Absent) == [
                 "@r.rsp", "-o", "dist/.s/app.exe", "--target=x86_64-pc-windows-msvc",
-                "-fms-runtime-lib=dll", "-fuse-ld=lld", "-Wl,/Brepro", "-Wl,/NODEFAULTLIB:libcmt",
+                "-fms-runtime-lib=static", "-fuse-ld=lld", "-Wl,/Brepro", "-Wl,/NODEFAULTLIB:msvcrt", "-Wl,/NODEFAULTLIB:libucrt",
                 "-Wl,/STACK:8388608", "-Wl,/OPT:NOREF", "-Wl,/INCREMENTAL:NO", "-Wl,/DEBUG:NONE",
                 "-Wl,/MANIFEST:NO",
                 "-lkernel32", "-lsynchronization", "-lbcrypt", "-lws2_32",
-                "-llegacy_stdio_definitions", "-lmsvcrt", "-lucrt", "-lvcruntime",
+                "-llegacy_stdio_definitions", "-llibcmt", "-lucrt", "-llibvcruntime",
             ]
         }
         let win_arm_rel = LinkPlan { objects: ["a.o"], out_path: "dist/app.exe", purpose: EmitPurpose.Release, target: WINDOWS_ARM64, kind: LinkKind.Executable }
         assert link_argv(win_arm_rel, LinkInputs {}, "r.rsp", "dist/.s/app.exe", LinkLld.Absent) == [
             "@r.rsp", "-o", "dist/.s/app.exe", "--target=aarch64-pc-windows-msvc",
-            "-fms-runtime-lib=dll", "-fuse-ld=lld", "-Wl,/Brepro", "-Wl,/NODEFAULTLIB:libcmt",
+            "-fms-runtime-lib=static", "-fuse-ld=lld", "-Wl,/Brepro", "-Wl,/NODEFAULTLIB:msvcrt", "-Wl,/NODEFAULTLIB:libucrt",
             "-Wl,/STACK:8388608", "-Wl,/OPT:REF", "-Wl,/OPT:SAFEICF", "-Wl,/DEBUG:NONE",
             "-Wl,/MANIFEST:NO",
             "-lkernel32", "-lsynchronization", "-lbcrypt", "-lws2_32",
-            "-llegacy_stdio_definitions", "-lmsvcrt", "-lucrt", "-lvcruntime",
+            "-llegacy_stdio_definitions", "-llibcmt", "-lucrt", "-llibvcruntime",
         ]
         let win_cdylib = LinkPlan { objects: ["a.o"], out_path: "dist/foo.dll", purpose: EmitPurpose.Release, target: WINDOWS_X64, kind: LinkKind.CDylib }
         assert link_argv(win_cdylib, LinkInputs {}, "r.rsp", "dist/.s/foo.dll", LinkLld.Absent) == [
             "@r.rsp", "-o", "dist/.s/foo.dll", "--target=x86_64-pc-windows-msvc",
-            "-fms-runtime-lib=dll", "-fuse-ld=lld", "-Wl,/Brepro", "-Wl,/NODEFAULTLIB:libcmt",
+            "-fms-runtime-lib=static", "-fuse-ld=lld", "-Wl,/Brepro", "-Wl,/NODEFAULTLIB:msvcrt", "-Wl,/NODEFAULTLIB:libucrt",
             "-Wl,/OPT:REF", "-Wl,/OPT:SAFEICF", "-Wl,/DEBUG:NONE",
             "-Wl,/MANIFEST:NO",
             "-shared", "-Xlinker", "/IMPLIB:dist/.s/foo.lib",
             "-lkernel32", "-lsynchronization", "-lbcrypt", "-lws2_32",
-            "-llegacy_stdio_definitions", "-lmsvcrt", "-lucrt", "-lvcruntime",
+            "-llegacy_stdio_definitions", "-llibcmt", "-lucrt", "-llibvcruntime",
         ]
 
         // 5. Freestanding Wasm (`WASM32_UNKNOWN`) vs WASI (`WASM32_WASI`) exact complete argv across

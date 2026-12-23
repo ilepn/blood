@@ -254,14 +254,14 @@ priv fn win_lld_env_digest(env: WinLldEnv) -> str {
 }
 
 priv fn win_lld_cache_key(target: Target, clang_stamp: str, env_digest: str) -> str {
-    "win-lld-link.v3|${target.triple()}|$clang_stamp|$env_digest"
+    "win-lld-link.v4|${target.triple()}|$clang_stamp|$env_digest"
 }
 
 priv fn win_token_is_lld_link(prog: str) -> bool {
     ascii_eq_ignore_case(strip_exe_suffix(path_basename(prog)), "lld-link")
 }
 
-/// Parse `clang.exe -### --target=... -fuse-ld=lld -fms-runtime-lib=dll NUL` output to extract
+/// Parse `clang.exe -### --target=... -fuse-ld=lld -fms-runtime-lib=static NUL` output to extract
 /// the resolved `lld-link` executable path and deduplicated `-libpath:` / `/libpath:` directories.
 priv fn parse_win_clang_dry_run(output: str) -> Option<WinLldToolchain> {
     for raw_line in output.split("\n") {
@@ -296,7 +296,7 @@ priv fn win_lld_resolve_exe(path: str) -> Option<str> needs { std.os.Libc } {
 
 /// Minimum Windows SDK + UCRT + MSVC CRT libraries required in discovered `/LIBPATH:` dirs
 /// before accepting a direct `lld-link.exe` toolchain discovery.
-priv const WIN_LLD_REQUIRED_LIBS: [str; 3] = ["kernel32.lib", "ucrt.lib", "msvcrt.lib"]
+priv const WIN_LLD_REQUIRED_LIBS: [str; 4] = ["kernel32.lib", "ucrt.lib", "libcmt.lib", "libvcruntime.lib"]
 
 /// Target CPU architecture of `target` on Windows COFF.
 priv fn win_target_cpu_arch(target: Target) -> Option<std.os.CpuArch> {
@@ -335,7 +335,7 @@ priv fn win_lld_dir_has_lib(dir: str, lib_name: str) -> bool needs { std.os.Libc
 }
 
 /// Whether `lib_paths` contains every required base Windows library (`kernel32.lib`, `ucrt.lib`,
-/// `msvcrt.lib`).
+/// `libcmt.lib`, `libvcruntime.lib`).
 priv fn win_lld_lib_paths_have_required(lib_paths: Vec<str>) -> bool needs { std.os.Libc } {
     for req in WIN_LLD_REQUIRED_LIBS {
         let found = for d in lib_paths {
@@ -424,7 +424,7 @@ priv fn probe_win_lld_toolchain(cc_prog: str, target: Target) -> WinLldProbeAtte
     let tf = link_effective_target_flag(target)
     if tf != "" { std.sys.arg(mut cmd, tf) }
     std.sys.arg(mut cmd, "-fuse-ld=lld")
-    std.sys.arg(mut cmd, "-fms-runtime-lib=dll")
+    std.sys.arg(mut cmd, "-fms-runtime-lib=static")
     std.sys.arg(mut cmd, "NUL")
     if std.os.target() is .Windows && win_is_cross_arch(target, windows_host_cpu()) {
         let base_env: Vec<str> = provide { std.sys.ProcSys } { std.sys.inherited_env() }
@@ -565,7 +565,7 @@ priv fn translate_win_clang_argv_to_lld(clang_argv: Vec<str>, own_rsp: str, targ
             i = i + 1u64
             continue
         }
-        if a == "-fms-runtime-lib=dll" || a == "-fuse-ld=lld" {
+        if a == "-fms-runtime-lib=static" || a == "-fuse-ld=lld" {
             i = i + 1u64
             continue
         }

@@ -487,6 +487,7 @@ priv fn stderr_is_missing_windows_sdk(stderr: str) -> bool {
         || low.contains("could not open 'msvcrt.lib'")
         || low.contains("could not open 'vcruntime.lib'")
         || low.contains("could not open 'libcmt.lib'")
+        || low.contains("could not open 'libvcruntime.lib'")
         || low.contains("could not open 'oldnames.lib'")
 }
 

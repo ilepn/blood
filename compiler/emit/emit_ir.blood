@@ -101,7 +101,7 @@ pub fn emit_ir_bootstrap_ps1(target: str) -> str {
     out.push("    $$cflagsLine = ($$manifest | Where-Object { $$_ -like 'cflags: *' } | Select-Object -First 1)\n")
     out.push("    $$cflags = @()\n")
     out.push("    if ($$cflagsLine) { $$cflags = @($$cflagsLine.Substring(8).Trim() -split '\\s+' | Where-Object { $$_ -ne '' }) }\n")
-    out.push("    $$nativeCflags = @('-O3', '-fms-runtime-lib=dll'); if ($$target) { $$nativeCflags += \"--target=$$target\" }\n")
+    out.push("    $$nativeCflags = @('-O3', '-fms-runtime-lib=static'); if ($$target) { $$nativeCflags += \"--target=$$target\" }\n")
     out.push("    $$defaultNativeCflags = $$nativeCflags\n")
     out.push("    $$shards = @($$manifest | ForEach-Object { if ($$_ -match '^([0-9]{4}-[^ ]+\\.ll) [0-9]') { $$Matches[1] } })\n")
     out.push("    if (Test-Path -LiteralPath '.obj') { Remove-Item -LiteralPath '.obj' -Recurse -Force }\n")

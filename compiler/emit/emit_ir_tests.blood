@@ -25,22 +25,22 @@ test "emit_ir: native includes keep manifest order and angle brackets skip sibli
 test "emit_ir: bootstrap.ps1 carries Windows clang.exe, single-quoted @linkFlags, --target, @sysLibs, native C compile, and rsp link" {
     let ps1 = emit_ir_bootstrap_ps1("x86_64-pc-windows-msvc")
     let ps1_arm = emit_ir_bootstrap_ps1("aarch64-pc-windows-msvc")
-    assert ps1_arm.contains("'-fms-runtime-lib=dll'") && ps1_arm.contains("if ($$target) { $$linkFlags += \"--target=$$target\" }")
+    assert ps1_arm.contains("'-fms-runtime-lib=static'") && ps1_arm.contains("if ($$target) { $$linkFlags += \"--target=$$target\" }")
     assert ps1_arm.contains("if ($$target) { $$nativeCflags += \"--target=$$target\" }")
     assert ps1.contains("clang.exe")
     assert ps1.contains("$$linkFlags = @(")
-    assert ps1.contains("'-fms-runtime-lib=dll'")
+    assert ps1.contains("'-fms-runtime-lib=static'")
     assert ps1.contains("'-fuse-ld=lld'")
-    assert ps1.contains("'-Wl,/NODEFAULTLIB:libcmt'")
+    assert ps1.contains("'-Wl,/NODEFAULTLIB:msvcrt'")
     assert ps1.contains("'-Wl,/OPT:REF'")
     assert ps1.contains("'-Wl,/OPT:SAFEICF'")
     assert ps1.contains("'-Wl,/Brepro'")
     assert ps1.contains("'-Wl,/STACK:8388608'")
     assert ps1.contains("if ($$target) { $$linkFlags += \"--target=$$target\" }")
     assert ps1.contains("$$sysLibs = @(")
-    assert ps1.contains("'-lmsvcrt'")
+    assert ps1.contains("'-llibcmt'")
     assert ps1.contains("'-lucrt'")
-    assert ps1.contains("'-lvcruntime'")
+    assert ps1.contains("'-llibvcruntime'")
     assert ps1.contains("'-llegacy_stdio_definitions'")
     assert ps1.contains("'-lkernel32'")
     assert ps1.contains("'-lsynchronization'")
@@ -53,7 +53,7 @@ test "emit_ir: bootstrap.ps1 carries Windows clang.exe, single-quoted @linkFlags
     assert ps1.contains("& $$cc @linkFlags -o blood0.exe \"@$$rsp\" blood0.res @sysLibs")
     assert ps1.contains("Remove-Item Env:LIB -ErrorAction SilentlyContinue")
     assert ps1_arm.contains("Remove-Item Env:LIB -ErrorAction SilentlyContinue")
-    assert !ps1.contains("& $$cc -fms-runtime-lib=dll")
+    assert !ps1.contains("& $$cc -fms-runtime-lib=static")
     assert ps1.contains("MANIFEST.txt")
     assert ps1.contains("scoop\\apps\\llvm\\current\\bin\\clang.exe")
     assert ps1.contains("Program Files (x86)\\Microsoft Visual Studio\\18\\BuildTools\\VC\\Tools\\Llvm\\x64\\bin\\clang.exe")
@@ -121,14 +121,14 @@ test "emit_ir: a Windows export writes blood0.res with the longPathAware manifes
 test "emit_ir: emit_ir_files writes bootstrap.ps1 alongside bootstrap.sh only for Windows targets" {
     provide { std.os.Libc } {
         let u = EmittedUnit { name: "main", ir: "; shard\n", key: blood.Hash.def(blood.zero_hash()), bytes_hex: "abcd", shared: [] }
-        let cc = CcIdentity { version: "clang 21", target: "x86_64-pc-windows-msvc", flags: ["-O3", "-fms-runtime-lib=dll", "--target=x86_64-pc-windows-msvc"] }
+        let cc = CcIdentity { version: "clang 21", target: "x86_64-pc-windows-msvc", flags: ["-O3", "-fms-runtime-lib=static", "--target=x86_64-pc-windows-msvc"] }
         let mem_win = blood.drive_core.mem_files()
         let man_win = "schema: b2.seed.ir.v1\ntarget: x86_64-pc-windows-msvc\n"
         let rep_win = emit_ir_files(mut mem_win, "out-win", "x86_64-pc-windows-msvc", cc.clone(), NativeLinkSpec {}, mut man_win, [u.clone()])?
         assert rep_win.shards == 1u64 && rep_win.native_sources == 0u64
         let ps1_bytes = blood.drive_core.disk_read(mut mem_win, "out-win/bootstrap.ps1")?
         let ps1 = std.bytes.to_str(ps1_bytes.view_of())?
-        assert ps1.contains("-fms-runtime-lib=dll") && ps1.contains("-Wl,/Brepro") && ps1.contains("-Wl,/STACK:8388608")
+        assert ps1.contains("-fms-runtime-lib=static") && ps1.contains("-Wl,/Brepro") && ps1.contains("-Wl,/STACK:8388608")
         let sh_bytes = blood.drive_core.disk_read(mut mem_win, "out-win/bootstrap.sh")?
         let sh = std.bytes.to_str(sh_bytes.view_of())?
         assert sh.contains("native-cflags:") && sh.contains("native-src:")
@@ -174,13 +174,13 @@ test "emit_ir: relative -I flags stage headers ahead of include_dirs" {
     }
 }
 
-test "emit_ir: emit_ir_files stages native c_sources, sibling and include_dir headers, and emits native-cflags with -fms-runtime-lib=dll" {
+test "emit_ir: emit_ir_files stages native c_sources, sibling and include_dir headers, and emits native-cflags with -fms-runtime-lib=static" {
     provide { std.os.Libc } {
         let u = EmittedUnit { name: "main", ir: "; shard\n", key: blood.Hash.def(blood.zero_hash()), bytes_hex: "abcd", shared: [] }
         let cc = CcIdentity {
             version: "clang 21",
             target: "x86_64-pc-windows-msvc",
-            flags: ["-O3", "-march=x86-64-v3", "-fms-runtime-lib=dll", "-ffile-compilation-dir=.", "-fdebug-compilation-dir=.", "--target=x86_64-pc-windows-msvc"],
+            flags: ["-O3", "-march=x86-64-v3", "-fms-runtime-lib=static", "-ffile-compilation-dir=.", "-fdebug-compilation-dir=.", "--target=x86_64-pc-windows-msvc"],
         }
         let disk = blood.drive_core.mem_files()
         blood.drive_core.disk_replace(mut disk, "pkg/tls/package.blood", std.bytes.of_str("package \"tls\"\n"))?
@@ -208,12 +208,12 @@ test "emit_ir: emit_ir_files stages native c_sources, sibling and include_dir he
         let staged_inc = std.bytes.to_str(staged_inc_b.view_of())?
         assert staged_inc.contains("EXTRA_OK")
 
-        // MANIFEST.txt records native-cflags (with -fms-runtime-lib=dll, target, and -Inative/inc-0000) and native-src.
+        // MANIFEST.txt records native-cflags (with -fms-runtime-lib=static, target, and -Inative/inc-0000) and native-src.
         let man_b = blood.drive_core.disk_read(mut disk, "out-win/MANIFEST.txt")?
         let man_txt = std.bytes.to_str(man_b.view_of())?
         assert man_txt.contains("native-cflags: ")
         assert man_txt.contains("-O3")
-        assert man_txt.contains("-fms-runtime-lib=dll")
+        assert man_txt.contains("-fms-runtime-lib=static")
         assert man_txt.contains("--target=x86_64-pc-windows-msvc")
         assert man_txt.contains("-Inative/inc-0000")
         assert man_txt.contains("native-src: native/p0000/c/aes_gcm.c ")
@@ -361,7 +361,7 @@ test "emit_ir: emit_ir_native_cflags rejects response files and trailing two-arg
     let win_cc = CcIdentity {
         version: "clang 21",
         target: "x86_64-pc-windows-msvc",
-        flags: ["-O3", "-march=x86-64-v3", "-fms-runtime-lib=dll", "--target=x86_64-pc-windows-msvc"],
+        flags: ["-O3", "-march=x86-64-v3", "-fms-runtime-lib=static", "--target=x86_64-pc-windows-msvc"],
     }
     let lin_cc = CcIdentity {
         version: "clang 21",
@@ -383,7 +383,7 @@ test "emit_ir: emit_ir_native_cflags rejects response files and trailing two-arg
         emit_ir_expect_cflags_refused("x86_64-unknown-linux-gnu", lin_cc.clone(), bad.clone(), want)?
     }
     let ok = emit_ir_native_cflags("x86_64-pc-windows-msvc", win_cc, ["-O3"], ["-Inative/inc-0000"])?
-    assert ok.contains("-fms-runtime-lib=dll") && ok.contains("--target=x86_64-pc-windows-msvc") && ok.contains("-Inative/inc-0000")
+    assert ok.contains("-fms-runtime-lib=static") && ok.contains("--target=x86_64-pc-windows-msvc") && ok.contains("-Inative/inc-0000")
     let rel = emit_ir_native_cflags("x86_64-unknown-linux-gnu", lin_cc, ["-O3", "-Inative/inc-0001"], ["-Inative/inc-0000"])?
     assert rel.contains("-Inative/inc-0001") && rel.contains("-Inative/inc-0000")
 }
@@ -393,7 +393,7 @@ test "emit_ir: emit_ir_files rejects hazardous c_flags before writing files and 
         let win_cc = CcIdentity {
             version: "clang 21",
             target: "x86_64-pc-windows-msvc",
-            flags: ["-O3", "-march=x86-64-v3", "-fms-runtime-lib=dll", "--target=x86_64-pc-windows-msvc"],
+            flags: ["-O3", "-march=x86-64-v3", "-fms-runtime-lib=static", "--target=x86_64-pc-windows-msvc"],
         }
         let lin_cc = CcIdentity {
             version: "clang 21",
@@ -927,7 +927,7 @@ test "emit_ir: blank target resolves via host target for bootstrap.ps1 and Windo
         let man_win = "schema: b2.seed.ir.v1\ntarget: \n"
         let _ = emit_ir_files(mut d_win, "out-win", "", cc, NativeLinkSpec { c_sources: ["pkg/impl.c"] }, mut man_win, [u.clone()])?
         assert blood.drive_core.disk_read(mut d_win, "out-win/bootstrap.ps1")?.len() > 0u64
-        assert man_win.contains("-fms-runtime-lib=dll")
+        assert man_win.contains("-fms-runtime-lib=static")
 
         // Unrecognized non-blank target still fails closed even when host target is Windows.
         let d_bad = blood.drive_core.mem_files()

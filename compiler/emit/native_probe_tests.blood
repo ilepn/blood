@@ -900,7 +900,7 @@ test "native preflight rejects @file response flags, trailing extended two-arg f
         let cpu_cc = CcIdentity {
             version: cc.version.clone(),
             target: cc.target.clone(),
-            flags: ["-O0", "-march=x86-64-v3", "-fms-runtime-lib=dll", "-isysroot/sdk"],
+            flags: ["-O0", "-march=x86-64-v3", "-fms-runtime-lib=static", "-isysroot/sdk"],
         }
         let (wrap_cc, log_path) = emit_make_counting_clang(dir.clone(), real_cc)?
         let tflag = blood.drive_core.link_effective_target_flag(cc_identity_target(cc))
