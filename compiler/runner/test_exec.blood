@@ -510,8 +510,9 @@ pub fn test_env_with_temp_dir(move env: Vec<str>, temp_dir: str) -> Vec<str> {
 }
 
 /// `fstat(raw_fd)` returning `Some(FileId)` iff the open descriptor is a directory with a
-/// non-zero file identity.
+/// non-zero file identity. Always `None` on Windows, which has no `fstat` and pins by path.
 priv fn host_temp_fd_dir_id(raw_fd: i32) -> Option<std.sys.FileId> needs { std.os.Libc } {
+    if std.os.target() is .Windows { return .None }
     let raw_st = std.sys.zero_stat()
     let ok: bool = try {
         let _ = std.os.Libc.fstat(raw_fd, mut raw_st)?
