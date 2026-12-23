@@ -245,6 +245,11 @@ test "item refuses a repeated trait method naming both places" {
     assert item_accepted("trait T { fn a(); fn b(); }")
 }
 
+test "a member named with its owner is refused where it is written" {
+    assert parse_refused_saying("layer L: S { fn S.a() -> u64 { 1 } }", 16, "`S.a` is a member, so its name stands alone: write `fn a`")?
+    assert parse_refused_saying("service S { fn S.a() -> u64; }", 15, "`S.a` is a member, so its name stands alone: write `fn a`")?
+}
+
 test "item refuses a repeated value parameter naming both places" {
     assert parse_refused_saying("fn f(a: A, a: B) { a }", 11, "duplicate parameter `a`, first declared at byte 5")?
     assert item_accepted("fn f(a: A, b: B) { a }")

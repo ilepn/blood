@@ -490,6 +490,12 @@ priv fn item_members_rest(mut c: ParseCursor, mut tree: Surface, owner: ItemOwne
         let name_lo = peek_lo(c)
         let name = if owner is ItemOwner.Extern { parse_ident(mut c)? } else { parse_type_path(mut c)? }
         let name_span = parsed_span(c, name_lo)
+        // A sealed member name is one word. Refuse `fn S.op` here, where it has a span: past this
+        // point it can only fail as `internal_error: direct seal encode`.
+        if name.contains(".") {
+            let words = name.split(".")
+            fail parse_gap(name_lo, "`${name}` is a member, so its name stands alone: write `fn ${words[words.len() - 1]}`")
+        }
         let item = item_fn(mut c, mut tree, move name, lo, owner, move objc_attr.binding)?
         if name_seen_take(mut seen, item.name, name_span.lo) is Option.Some(prior_lo) {
             fail parse_gap(name_span.lo, "duplicate member `${item.name}`, first declared at byte ${prior_lo}")
