@@ -1,0 +1,10 @@
+Package {
+    name: "console"
+    src: "src"
+    entry: "console.main"
+    caps: []
+    ffi: Ffi {
+        symbols: ["GetConsoleWindow"]
+        windows: Link { libs: ["kernel32"] }
+    }
+}

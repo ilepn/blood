@@ -16,8 +16,9 @@ Pop-Location
 $env:BLOOD_STD_STORE = "$env:RUNNER_TEMP\std"
 $out = New-Item -ItemType Directory "$env:RUNNER_TEMP\out"
 $failed = @()
-foreach ($name in 'hello', 'clib', 'gui') {
-    if ($name -eq 'gui' -and $Variant -ne 'gui') { continue }
+# `console` is `gui` without the linker flag: the control for the console window check.
+foreach ($name in 'hello', 'clib', 'gui', 'console') {
+    if ($name -in 'gui', 'console' -and $Variant -ne 'gui') { continue }
     foreach ($mode in 'release', 'dev') {
         Push-Location "verify\programs\$name"
         $exe = "$out\$name-$mode.exe"
@@ -28,7 +29,7 @@ foreach ($name in 'hello', 'clib', 'gui') {
         Show-Exe $exe
         $run = Start-Process $exe -Wait -PassThru
         "  exit code here: $($run.ExitCode)"
-        $want = if ($name -eq 'gui') { 7 } else { 0 }
+        $want = switch ($name) { 'gui' { 7 } 'console' { 9 } default { 0 } }
         if ($run.ExitCode -ne $want) { $failed += "$name-$mode run $($run.ExitCode)" }
     }
 }
