@@ -363,7 +363,7 @@ pub fn pkg_ordinary_exports(
         pkg_rewrite_locked_manifest(mut rewritten, ".", subpath)
     }
     let found: Vec<PkgFound> = [PkgFound { dir: ".", manifest: rewritten }]
-    let (ordinary, _) = pkg_collect_exports_split(mut disk, found, clean, 0u64, true, cache, LoadPurpose.Ordinary)?
+    let (ordinary, _) = pkg_collect_exports_split(mut disk, found, clean, 0u64, true, cache, .Ordinary)?
     ordinary
 }
 
@@ -411,7 +411,7 @@ priv fn pkg_symbols_gate_inner(mut disk: Disk, found: Vec<PkgFound>, clean: str,
         for name in names {
             let admitted: bool = f.manifest.ffi is .Some(ffi) && pkg_symbol_admitted(ffi.symbols, name)
             if !admitted {
-                let at: str = if f.manifest.ffi is .Some { .. } {
+                let at: str = if f.manifest.ffi is .Some(_) {
                     "ffi.symbols does not admit C symbol $name (named in ${mf.path})"
                 } else {
                     "a package that names C symbol $name (named in ${mf.path}) must declare the `ffi` it writes: `ffi: Ffi { symbols: [\"$name\"] }`"
