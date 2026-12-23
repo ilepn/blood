@@ -1,0 +1,10 @@
+Package {
+    name: "gui"
+    src: "src"
+    entry: "gui.main"
+    caps: []
+    ffi: Ffi {
+        symbols: ["GetConsoleWindow"]
+        windows: Link { libs: ["kernel32"], ld_flags: ["-Wl,/SUBSYSTEM:WINDOWS"] }
+    }
+}

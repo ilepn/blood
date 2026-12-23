@@ -1,0 +1,9 @@
+namespace member;
+
+service Greeter { fn hello() -> u64 }
+
+layer Fake: Greeter {
+    fn Greeter.hello() -> u64 { 1 }
+}
+
+pub fn main() -> u8 { provide { Fake } { Greeter.hello().to_u8() } }

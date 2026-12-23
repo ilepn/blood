@@ -1,0 +1,91 @@
+name: Verify fixes
+on:
+  push:
+    branches: [verify-windows]
+permissions:
+  contents: read
+jobs:
+  linux:
+    name: ${{ matrix.variant }} (Linux build and tests)
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { variant: dev, ref: dev }
+          - { variant: crt, ref: windows-hybrid-crt }
+          - { variant: member, ref: qualified-member-name }
+          - { variant: gui, ref: dev, pull: 401 }
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: verify }
+      - uses: actions/checkout@v4
+        with: { ref: "${{ matrix.ref }}", path: blood, fetch-depth: 0 }
+      - name: Merge the pull request
+        if: matrix.pull
+        working-directory: blood
+        run: |
+          git config user.name verify && git config user.email verify@localhost
+          git fetch https://github.com/anomalyco/blood.git pull/${{ matrix.pull }}/head
+          git merge --no-edit FETCH_HEAD
+      - name: Seed
+        working-directory: blood
+        run: .github/release/seed.sh linux-x86_64
+      - name: Build this compiler
+        working-directory: blood
+        run: |
+          git log -1 --format='%h %s'; clang --version | head -1
+          sh tools/stage-bootstrap-ws.sh "$RUNNER_TEMP/ws"
+          cd "$RUNNER_TEMP/ws"
+          BLOOD_STD_STORE=0 BLOOD_OBJ_CACHE=0 blood --db "$RUNNER_TEMP/s1" build blood.drive.main -o "$RUNNER_TEMP/blood-new"
+          "$RUNNER_TEMP/blood-new" --version
+      - name: Emit the Windows compiler
+        if: matrix.variant != 'member'
+        run: |
+          cd "$RUNNER_TEMP/ws"
+          BLOOD_STD_STORE=0 BLOOD_OBJ_CACHE=0 "$RUNNER_TEMP/blood-new" --db "$RUNNER_TEMP/s2" build --emit-ir \
+            --target x86_64-pc-windows-msvc blood.drive.main -o "$RUNNER_TEMP/ir"
+      - uses: actions/upload-artifact@v4
+        if: matrix.variant != 'member'
+        with: { name: "ir-${{ matrix.variant }}", path: "${{ runner.temp }}/ir", retention-days: 1 }
+      - name: Affected tests
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/ws"
+          BLOOD_STD_STORE=0 "$RUNNER_TEMP/blood-new" --db "$RUNNER_TEMP/s3" test --frozen \
+            compiler/drive_core/link_policy_tests.blood compiler/drive_core/toolchain/win_lld_tests.blood \
+            compiler/drive_core/workspace/manifest_tests.blood compiler/emit/cc_tests.blood \
+            compiler/emit/emit_ir_tests.blood compiler/emit/native_tests.blood \
+            compiler/emit/native_probe_tests.blood compiler/emit/link_proof_tests.blood \
+            compiler/syntax/parse_item_tests.blood
+      - name: Member named with its owner
+        if: always() && (matrix.variant == 'member' || matrix.variant == 'dev')
+        run: |
+          (cd "$RUNNER_TEMP/ws" && "$RUNNER_TEMP/blood-new" build --std-store "$RUNNER_TEMP/std") | tail -2
+          export BLOOD_STD_STORE="$RUNNER_TEMP/std"
+          cp -r verify/programs/member "$RUNNER_TEMP/member" && cd "$RUNNER_TEMP/member"
+          "$RUNNER_TEMP/blood-new" check || echo "exit $?"
+  windows:
+    name: ${{ matrix.variant }} (Windows programs)
+    needs: linux
+    if: always()
+    runs-on: windows-2025
+    strategy:
+      fail-fast: false
+      matrix: { variant: [dev, crt, gui] }
+    defaults: { run: { shell: pwsh } }
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with: { path: verify }
+      - uses: actions/checkout@v4
+        with: { ref: "${{ matrix.variant == 'crt' && 'windows-hybrid-crt' || 'dev' }}", path: blood }
+      - uses: actions/download-artifact@v4
+        with: { name: "ir-${{ matrix.variant }}", path: "${{ runner.temp }}/ir" }
+      - name: Rebuild blood.exe with the emitted bootstrap.ps1
+        run: |
+          clang --version | Select-Object -First 1
+          & "$env:RUNNER_TEMP\ir\bootstrap.ps1"
+          & "$env:RUNNER_TEMP\ir\blood0.exe" --version
+      - name: Build and inspect programs
+        run: ./verify/check.ps1 -Variant ${{ matrix.variant }}

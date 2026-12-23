@@ -1,0 +1,10 @@
+Package {
+    name: "clib"
+    src: "src"
+    entry: "clib.main"
+    caps: []
+    ffi: Ffi {
+        symbols: ["probe_*"]
+        common: Link { c_sources: ["probe.c"] }
+    }
+}

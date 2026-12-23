@@ -1,0 +1,12 @@
+namespace gui;
+
+extern service Win {
+    @target(os = "windows") fn console_window() -> u64 = "GetConsoleWindow";
+}
+
+/// 7: started without a console window. 9: a console window exists.
+pub fn main() -> u8 {
+    provide { Win } {
+        if Win.console_window() == 0 { 7 } else { 9 }
+    }
+}

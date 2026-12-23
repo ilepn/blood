@@ -1,0 +1,11 @@
+namespace clib;
+
+extern service Probe {
+    fn length(n: i32) -> i32 = "probe_length";
+}
+
+pub fn main() -> u8 {
+    provide { Probe } {
+        if Probe.length(12345) == 11 { 0 } else { 1 }
+    }
+}

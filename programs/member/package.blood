@@ -1,0 +1,1 @@
+Package { name: "member", src: "src", entry: "member.main", caps: [] }

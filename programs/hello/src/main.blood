@@ -1,0 +1,7 @@
+namespace hello;
+
+pub fn main() -> u8 {
+    let words: Vec<str> = ["hello", "from", "blood"]
+    print(words.join(" "))
+    0
+}
