@@ -1,10 +1,12 @@
 namespace hello;
 
 pub fn main() -> u8 {
-    provide { std.sys.Host } {
+    provide { std.sys.SystemStdio } {
         let words: Vec<str> = ["hello", "from", "blood"]
+        let line = ""
+        for w in words { line.push("$w ") }
         try {
-            std.sys.Stdio.write_out("${words.join(" ")}\n")?
+            std.sys.Stdio.write_out("$line\n")?
             0
         } catch {
             std.sys.IoError { .. } => 1

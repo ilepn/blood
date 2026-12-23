@@ -1,1 +1,1 @@
-Package { name: "hello", src: "src", entry: "hello.main", caps: [] }
+Package { name: "hello", src: "src", entry: "hello.main", caps: [.Stdio] }
