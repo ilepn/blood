@@ -780,7 +780,7 @@ priv fn km_push_palette_cmd(
 /// built-in themes from `BT_THEME_NAMES`.
 priv fn km_palette_entries(platform: ui.terminal.HostPlatform) -> Vec<BtPaletteEntry> {
     let is_mac: bool = platform is ui.terminal.HostPlatform.MacOs
-    let out: Vec<BtPaletteEntry> = Vec.with_capacity<BtPaletteEntry>(30u64 + BT_THEME_NAMES.len())
+    let out: Vec<BtPaletteEntry> = Vec.with_capacity(34 + BT_THEME_NAMES.len())
 
     km_push_palette_cmd(mut out, is_mac, "New Tab", "Tabs", .NewTab, "⌘T", "Ctrl+Shift+T")
     km_push_palette_cmd(mut out, is_mac, "Close Tab", "Tabs", .CloseTab, "", "")
@@ -798,6 +798,10 @@ priv fn km_palette_entries(platform: ui.terminal.HostPlatform) -> Vec<BtPaletteE
     km_push_palette_cmd(mut out, is_mac, "Focus Down Pane", "Panes", .FocusDown, "⌘⌥↓", "")
     km_push_palette_cmd(mut out, is_mac, "Equalize Splits", "Panes", .EqualizeSplits, "⌘⇧E", "")
     km_push_palette_cmd(mut out, is_mac, "Toggle Split Zoom", "Panes", .ToggleZoom, "⌘⇧↩", "Ctrl+Shift+Z")
+    km_push_palette_cmd(mut out, is_mac, "Resize Pane Left", "Panes", .ResizeLeft, "⌃⌘←", "")
+    km_push_palette_cmd(mut out, is_mac, "Resize Pane Right", "Panes", .ResizeRight, "⌃⌘→", "")
+    km_push_palette_cmd(mut out, is_mac, "Resize Pane Up", "Panes", .ResizeUp, "⌃⌘↑", "")
+    km_push_palette_cmd(mut out, is_mac, "Resize Pane Down", "Panes", .ResizeDown, "⌃⌘↓", "")
 
     km_push_palette_cmd(mut out, is_mac, "New Window", "Window", .NewWindow, "⌘N", "Ctrl+Shift+N")
     km_push_palette_cmd(mut out, is_mac, "Close Window", "Window", .CloseWindow, "⌘⇧W", "")

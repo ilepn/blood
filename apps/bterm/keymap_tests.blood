@@ -276,8 +276,8 @@ test "km_to_macos_hotkey converts Carbon virtual key codes and requires a non-sh
 test "km_palette_entries includes all built-in themes and km_filter_palette matches multi-token queries" {
     let mac_entries: Vec<BtPaletteEntry> = km_palette_entries(ui.terminal.HostPlatform.MacOs)
     let other_entries: Vec<BtPaletteEntry> = km_palette_entries(ui.terminal.HostPlatform.Other)
-    assert mac_entries.len() == 30u64 + BT_THEME_NAMES.len()
-    assert other_entries.len() == 30u64 + BT_THEME_NAMES.len()
+    assert mac_entries.len() == 34 + BT_THEME_NAMES.len()
+    assert other_entries.len() == 34 + BT_THEME_NAMES.len()
     assert mac_entries[0u64].shortcut == "⌘T"
     assert other_entries[0u64].shortcut == "Ctrl+Shift+T"
 
@@ -312,6 +312,20 @@ test "km_palette_entries includes all built-in themes and km_filter_palette matc
     let split_right: Vec<u64> = km_filter_palette(mac_entries.view_of(), "SPLIT   right")
     assert split_right.len() == 1u64
     assert mac_entries[split_right[0u64]].action == BtAction.SplitRight
+
+    let resize_left = km_filter_palette(mac_entries.view_of(), "resize pane left")
+    assert resize_left.len() == 1
+    assert mac_entries[resize_left[0]].action == .ResizeLeft
+    assert mac_entries[resize_left[0]].shortcut == km_find_action_shortcut(
+        km_default(.MacOs).bindings.view_of(),
+        .ResizeLeft,
+        .MacOs,
+    )
+    let resize_all = km_filter_palette(mac_entries.view_of(), "resize pane")
+    assert resize_all.len() == 4
+    let other_resize_left = km_filter_palette(other_entries.view_of(), "resize pane left")
+    assert other_resize_left.len() == 1
+    assert other_entries[other_resize_left[0]].shortcut == ""
 
     let panes_zoom: Vec<u64> = km_filter_palette(mac_entries.view_of(), "panes zoom")
     assert panes_zoom.len() == 1u64
